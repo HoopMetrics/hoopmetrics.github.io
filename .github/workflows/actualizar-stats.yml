@@ -1,63 +1,50 @@
 name: HoopMetrics Auto Update
-
 on:
   schedule:
     - cron: '15 12 * * *'
   workflow_dispatch:
-
 permissions:
-  contents: read
-
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: hoopmetrics-pages
+  cancel-in-progress: false
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Descargar repositorio
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - name: Comprobar conexion ESPN
+      - name: Actualizar datos ESPN
+        run: python actualizar.py
+      - name: Validar JavaScript
         run: |
-          python - <<'PY'
-          import json
-          import urllib.request
-
-          base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
-
-          def consultar(url):
-              with urllib.request.urlopen(url, timeout=30) as r:
-                  return json.load(r)
-
-          datos = consultar(base + "scoreboard?dates=20261125")
-          partidos = datos.get("events", [])
-
-          if not partidos:
-              raise RuntimeError("No se encontraron partidos")
-
-          print("Conexion ESPN correcta")
-          print("Partidos encontrados:", len(partidos))
-
-          registros = 0
-
-          for partido in partidos:
-              detalle = consultar(base + "summary?event=" + partido["id"])
-              equipos = detalle.get("boxscore", {}).get("players", [])
-
-              for equipo in equipos:
-                  for grupo in equipo.get("statistics", []):
-                      registros += len(grupo.get("athletes", []))
-
-              print(partido["name"])
-
-          if registros == 0:
-              raise RuntimeError("Sin estadisticas individuales")
-
-          print("Registros de jugadores:", registros)
-          print("PRUEBA EXITOSA")
-          PY
+          python -c "from pathlib import Path; s=Path('index.html').read_text(); Path('/tmp/hoop.js').write_text(s.split('<script>',1)[1].rsplit('</script>',1)[0])"
+          node --check /tmp/hoop.js
+      - name: Guardar historial actualizado
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          if ! git diff --cached --quiet; then
+            git commit -m 'Actualizar estadísticas HoopMetrics'
+            git push
+          fi
+      - uses: actions/configure-pages@v5
+      - name: Preparar publicación
+        run: |
+          mkdir -p public
+          cp index.html public/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Publicar HoopMetrics
+        id: deploy
+        uses: actions/deploy-pages@v4
