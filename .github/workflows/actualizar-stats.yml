@@ -1,50 +1,73 @@
 name: HoopMetrics Auto Update
+
 on:
   schedule:
     - cron: '15 12 * * *'
   workflow_dispatch:
+
 permissions:
   contents: write
   pages: write
   id-token: write
+
 concurrency:
   group: hoopmetrics-pages
   cancel-in-progress: false
+
 jobs:
   actualizar:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - name: Actualizar datos ESPN
         run: python actualizar.py
+
       - name: Validar JavaScript
         run: |
           python -c "from pathlib import Path; s=Path('index.html').read_text(); Path('/tmp/hoop.js').write_text(s.split('<script>',1)[1].rsplit('</script>',1)[0])"
           node --check /tmp/hoop.js
+
       - name: Guardar historial actualizado
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add index.html
           if ! git diff --cached --quiet; then
-            git commit -m 'Actualizar estadísticas HoopMetrics'
+            git commit -m "Actualizar HoopMetrics"
             git push
           fi
+
       - uses: actions/configure-pages@v5
-      - name: Preparar publicación
+
+      - name: Preparar publicacion
         run: |
           mkdir -p public
-          cp index.html public/
-      - uses: actions/upload-pages-artifact@v3
+          cp index.html public/index.html
+          touch public/.nojekyll
+
+      - name: Cargar paquete web
+        uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages
           path: public
+
+  publicar:
+    needs: actualizar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
       - name: Publicar HoopMetrics
         id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages
