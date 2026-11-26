@@ -11,6 +11,7 @@ permissions:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Descargar repositorio
@@ -21,22 +22,42 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Instalar NBA API
-        run: pip install nba_api
-
-      - name: Comprobar conexion NBA
+      - name: Comprobar conexion ESPN
         run: |
           python - <<'PY'
-          from nba_api.stats.endpoints import playergamelogs
+          import json
+          import urllib.request
 
-          datos = playergamelogs.PlayerGameLogs(
-              season_nullable="2026-27",
-              timeout=90
-          ).get_data_frames()[0]
+          base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
 
-          if datos.empty:
-              raise RuntimeError("No se recibieron datos")
+          def consultar(url):
+              with urllib.request.urlopen(url, timeout=30) as r:
+                  return json.load(r)
 
-          print("Registros recibidos:", len(datos))
-          print("Conexion NBA correcta")
+          datos = consultar(base + "scoreboard?dates=20261125")
+          partidos = datos.get("events", [])
+
+          if not partidos:
+              raise RuntimeError("No se encontraron partidos")
+
+          print("Conexion ESPN correcta")
+          print("Partidos encontrados:", len(partidos))
+
+          registros = 0
+
+          for partido in partidos:
+              detalle = consultar(base + "summary?event=" + partido["id"])
+              equipos = detalle.get("boxscore", {}).get("players", [])
+
+              for equipo in equipos:
+                  for grupo in equipo.get("statistics", []):
+                      registros += len(grupo.get("athletes", []))
+
+              print(partido["name"])
+
+          if registros == 0:
+              raise RuntimeError("Sin estadisticas individuales")
+
+          print("Registros de jugadores:", registros)
+          print("PRUEBA EXITOSA")
           PY
