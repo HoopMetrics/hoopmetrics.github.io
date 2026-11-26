@@ -1,0 +1,42 @@
+name: HoopMetrics Auto Update
+
+on:
+  schedule:
+    - cron: '15 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar NBA API
+        run: pip install nba_api
+
+      - name: Comprobar conexion NBA
+        run: |
+          python - <<'PY'
+          from nba_api.stats.endpoints import playergamelogs
+
+          datos = playergamelogs.PlayerGameLogs(
+              season_nullable="2026-27",
+              timeout=90
+          ).get_data_frames()[0]
+
+          if datos.empty:
+              raise RuntimeError("No se recibieron datos")
+
+          print("Registros recibidos:", len(datos))
+          print("Conexion NBA correcta")
+          PY
