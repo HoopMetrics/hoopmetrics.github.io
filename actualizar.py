@@ -37,7 +37,7 @@ def main():
         for event in events:
             if event.get('season',{}).get('type') not in (None,2):continue
             c=event['competitions'][0]; comps={x['homeAway']:x for x in c['competitors']}; av,ho=comps['away'],comps['home']; a,b=code(av['team']['abbreviation']),code(ho['team']['abbreviation'])
-            if a not in teams or b not in teams:raise ValueError('Equipo desconocido')
+            if a not in teams or b not in teams:print('AVISO: Equipo desconocido:', ds, a, b);continue
             status=c['status']['type']; key=(ds,a,b)
             if not status.get('completed'):
                 if d>=today and status.get('state')=='pre' and status.get('name') not in ('STATUS_POSTPONED','STATUS_CANCELED'):
@@ -65,7 +65,7 @@ def main():
                             pos=positions.get(pid,athlete.get('position',{}).get('abbreviation','—'))
                             new.append([ds,names.get(pid,name),pid,t,opp,pos,round(minute,2),*[int(x[k]) for k in ['PTS','REB','AST']],int(x['3PT'].split('-')[0]),*[int(x[k]) for k in ['STL','BLK','PF']]])
                 if len({r[2] for r in new}) != len(new) or any(sum(r[7] for r in new if r[3] == t) != scores[t] for t in (a,b)) or any(sum(r[3] == t for r in new) < 5 for t in (a,b)):
-                    print('AVISO: Partido pendiente de validar:', key)
+                    print('AVISO:', key, 'Jugadores:', len(new), 'IDs unicos:', len({r[2] for r in new}), 'Marcador ESPN:', scores, 'Puntos extraidos:', {t:sum(r[7] for r in new if r[3]==t) for t in (a,b)})
                     continue                
                 rows.extend(new);existing=new;updated+=1
             if any(sum(r[7] for r in existing if r[3]==t)!=scores[t] for t in (a,b)):
