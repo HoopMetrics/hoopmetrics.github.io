@@ -57,7 +57,7 @@ def main():
                         labels=group['labels']; required=['MIN','PTS','REB','AST','3PT','STL','BLK','PF']
                         if not all(k in labels for k in required):continue
                         for player in group['athletes']:
-                            if player.get('didNotPlay') or player.get('active') is False or not player.get('stats'):continue
+                            if player.get('didNotPlay') or not player.get('stats'):continue
                             athlete=player['athlete']; name=athlete['displayName']; matches=ids.get(norm(name),set())
                             if len(matches)>1:raise ValueError('Identidad ambigua: '+name)
                             pid=next(iter(matches)) if matches else -int(athlete['id']); ids.setdefault(norm(name),set()).add(pid)
