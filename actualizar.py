@@ -66,7 +66,8 @@ def main():
                             new.append([ds,names.get(pid,name),pid,t,opp,pos,round(minute,2),*[int(x[k]) for k in ['PTS','REB','AST']],int(x['3PT'].split('-')[0]),*[int(x[k]) for k in ['STL','BLK','PF']]])
                 if len({r[2] for r in new}) != len(new) or any(sum(r[7] for r in new if r[3] == t) != scores[t] for t in (a,b)) or any(sum(r[3] == t for r in new) < 5 for t in (a,b)):
                     print('AVISO: Partido pendiente de validar:', key)
-                    continue                rows.extend(new);existing=new;updated+=1
+                    continue                
+                rows.extend(new);existing=new;updated+=1
             if any(sum(r[7] for r in existing if r[3]==t)!=scores[t] for t in (a,b)):
                 print('Aviso: marcador histórico diferente',key);continue
             for t,o,side,comp in [(a,b,'Visita',av),(b,a,'Local',ho)]:
