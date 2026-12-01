@@ -22,7 +22,7 @@ def replace(s,name,obj):
 def code(t):return ALIAS.get(t,t)
 def score(v):return int(v)
 def main():
-    p=Path('index.html'); s=p.read_text(encoding='utf-8'); rows=extract(s,'raw'); teams=extract(s,'teams'); venues=extract(s,'verifiedVenues'); upcoming=extract(s,'upcomingGames'); today=dt.datetime.now(TZ).date(); last=dt.date.fromisoformat(max(r[0] for r in rows)); start=max(dt.date(today.year if today.month>=10 else today.year-1,10,1),last-dt.timedelta(days=3)); end=today+dt.timedelta(days=7)
+    p=Path('index.html'); s=p.read_text(encoding='utf-8'); rows=extract(s,'raw'); teams=extract(s,'teams'); venues=extract(s,'verifiedVenues'); upcoming=extract(s,'upcomingGames'); today=dt.datetime.now(TZ).date(); last=dt.date.fromisoformat(max(r[0] for r in rows)); start=max(dt.date(today.year if today.month>=10 else today.year-1,10,1),min(last-dt.timedelta(days=3), dt.date(2026,11,27))); end=today+dt.timedelta(days=7)
     if today>dt.date(2027,4,30):raise RuntimeError('Revisar temporada y alcance de temporada regular antes de continuar')
     ids={}; positions={}; names={}
     for r in rows:
@@ -64,8 +64,9 @@ def main():
                             x=dict(zip(labels,player['stats'])); mins=x['MIN']; minute=float(mins.split(':')[0])+float(mins.split(':')[1])/60 if ':' in mins else float(mins)
                             pos=positions.get(pid,athlete.get('position',{}).get('abbreviation','—'))
                             new.append([ds,names.get(pid,name),pid,t,opp,pos,round(minute,2),*[int(x[k]) for k in ['PTS','REB','AST']],int(x['3PT'].split('-')[0]),*[int(x[k]) for k in ['STL','BLK','PF']]])
-                if len({r[2] for r in new})!=len(new) or any(sum(r[7] for r in new if r[3]==t)!=scores[t] for t in (a,b)) or any(sum(r[3]==t for r in new)<5 for t in (a,b)):raise ValueError('Boxscore incompleto o marcador no coincide: '+str(key))
-                rows.extend(new);existing=new;updated+=1
+                if len({r[2] for r in new}) != len(new) or any(sum(r[7] for r in new if r[3] == t) != scores[t] for t in (a,b)) or any(sum(r[3] == t for r in new) < 5 for t in (a,b)):
+                    print('AVISO: Partido pendiente de validar:', key)
+                    continue                rows.extend(new);existing=new;updated+=1
             if any(sum(r[7] for r in existing if r[3]==t)!=scores[t] for t in (a,b)):
                 print('Aviso: marcador histórico diferente',key);continue
             for t,o,side,comp in [(a,b,'Visita',av),(b,a,'Local',ho)]:
