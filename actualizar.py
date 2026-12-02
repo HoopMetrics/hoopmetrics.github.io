@@ -61,7 +61,18 @@ def main():
                             athlete=player['athlete']; name=athlete['displayName']; matches=ids.get(norm(name),set())
                             if len(matches)>1:raise ValueError('Identidad ambigua: '+name)
                             pid=next(iter(matches)) if matches else -int(athlete['id']); ids.setdefault(norm(name),set()).add(pid)
-                            x=dict(zip(labels,player['stats'])); mins=x['MIN']; minute=float(mins.split(':')[0])+float(mins.split(':')[1])/60 if ':' in mins else float(mins)
+                                                        x = dict(zip(labels, player['stats']))
+                            mins = str(x.get('MIN', '')).strip()
+
+                            if mins in ('--', '-', '—', '', 'None'):
+                                print('AVISO: minutos no disponibles', name)
+                                continue
+
+                            try:
+                                minute = float(mins.split(':')[0]) + float(mins.split(':')[1])/60 if ':' in mins else float(mins)
+                            except (ValueError, IndexError):
+                                print('AVISO: minutos invalidos', name, mins)
+                                continue
                             pos=positions.get(pid,athlete.get('position',{}).get('abbreviation','—'))
                             new.append([ds,names.get(pid,name),pid,t,opp,pos,round(minute,2),*[int(x[k]) for k in ['PTS','REB','AST']],int(x['3PT'].split('-')[0]),*[int(x[k]) for k in ['STL','BLK','PF']]])
                 if len({r[2] for r in new}) != len(new) or any(sum(r[7] for r in new if r[3] == t) != scores[t] for t in (a,b)) or any(sum(r[3] == t for r in new) < 5 for t in (a,b)):
