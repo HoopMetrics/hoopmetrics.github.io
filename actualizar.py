@@ -61,7 +61,7 @@ def main():
                             athlete=player['athlete']; name=athlete['displayName']; matches=ids.get(norm(name),set())
                             if len(matches)>1:raise ValueError('Identidad ambigua: '+name)
                             pid=next(iter(matches)) if matches else -int(athlete['id']); ids.setdefault(norm(name),set()).add(pid)
-                                                        x = dict(zip(labels, player['stats']))
+                            x = dict(zip(labels, player['stats']))
                             mins = str(x.get('MIN', '')).strip()
 
                             if mins in ('--', '-', '—', '', 'None'):
